@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+
+# Environment — NEVER commit secrets
+.env
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal
+
+# Playwright profiles (session cookies)
+playwright_profiles/
+
+# Node
+node_modules/
+frontend/.next/
+frontend/out/
+
+# Generated artifacts
+generated_artifacts/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+.runtime/

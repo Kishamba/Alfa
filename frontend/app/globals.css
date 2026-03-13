@@ -1,0 +1,23 @@
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-sand text-ink antialiased;
+  background-image:
+    radial-gradient(circle at top left, rgba(247, 127, 0, 0.18), transparent 24%),
+    radial-gradient(circle at top right, rgba(74, 124, 89, 0.18), transparent 28%),
+    linear-gradient(180deg, #fcfaf4 0%, #f7f3e9 45%, #eef4ef 100%);
+  min-height: 100vh;
+}
+
+.data-grid {
+  @apply grid gap-4 md:gap-5;
+}
+
