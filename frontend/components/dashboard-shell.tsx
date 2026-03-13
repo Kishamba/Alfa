@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-import { getDashboardBundle, huntAndFarmAirdrops } from "../lib/api";
-import { AirdropCampaign, DashboardBundle, Opportunity } from "../lib/types";
+import { getDashboardBundle } from "../lib/api";
+import { DashboardBundle, Opportunity } from "../lib/types";
+import { AirdropReport } from "./airdrop-report";
 import { NavTabs } from "./nav-tabs";
 import { OpportunityActions } from "./opportunity-actions";
 import { SectionCard } from "./section-card";
@@ -56,9 +57,6 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
   const needsHuman = ipoCampaigns.filter(c => c.user_action_request);
   const autoRunning = ipoCampaigns.filter(c => !c.user_action_request && c.status !== "done");
 
-  const airdropsActive = airdrops.campaigns.filter(c => ["registered", "farming"].includes(c.status));
-  const airdropsReady  = airdrops.campaigns.filter(c => c.status === "harvest_ready");
-  const airdropsGem    = airdrops.campaigns.filter(c => c.tier === "gem" || c.tier === "high");
 
   return (
     <>
@@ -228,65 +226,8 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
           <SectionCard
             title={`Airdrop Farming (${airdrops.total})`}
             subtitle="Поиск → регистрация → таски → харвест. Агент помнит всё."
-            action={
-              <button
-                onClick={() => huntAndFarmAirdrops().catch(console.error)}
-                className="rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-white"
-              >
-                Hunt + Farm
-              </button>
-            }
           >
-            {/* Stats row */}
-            <div className="mb-4 grid grid-cols-4 gap-2">
-              <AirdropStat label="Всего" value={airdrops.total} color="text-ink" />
-              <AirdropStat label="Farming" value={airdrops.farming} color="text-moss" />
-              <AirdropStat label="Harvest" value={airdrops.harvest_ready} color="text-amber-600" />
-              <AirdropStat label="Собрано" value={airdrops.harvested} color="text-ember" />
-            </div>
-
-            {/* Harvest ready — top priority */}
-            {airdropsReady.length > 0 && (
-              <div className="mb-3">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-amber-600">
-                  Готовы к сбору
-                </p>
-                <div className="space-y-2">
-                  {airdropsReady.map(c => <AirdropCard key={c.id} campaign={c} highlight />)}
-                </div>
-              </div>
-            )}
-
-            {/* Gem + High tier active */}
-            {airdropsGem.length > 0 && (
-              <div className="mb-3">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-ink/50">
-                  Gem & High приоритет
-                </p>
-                <div className="space-y-2">
-                  {airdropsGem.slice(0, 6).map(c => <AirdropCard key={c.id} campaign={c} />)}
-                </div>
-              </div>
-            )}
-
-            {/* All active */}
-            {airdropsActive.length > 0 && (
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-ink/50">
-                  Активные кампании
-                </p>
-                <div className="space-y-2">
-                  {airdropsActive.slice(0, 8).map(c => <AirdropCard key={c.id} campaign={c} />)}
-                  {airdropsActive.length > 8 && (
-                    <p className="text-center text-xs text-ink/40">+{airdropsActive.length - 8} ещё</p>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {airdrops.total === 0 && (
-              <Empty label='Нажми "Hunt + Farm" чтобы агент нашёл и зарегистрировался на airdrops.' />
-            )}
+            <AirdropReport snapshot={airdrops} />
           </SectionCard>
         </section>
 
@@ -409,80 +350,3 @@ function Empty({ label }: { label: string }) {
   return <p className="rounded-2xl bg-sand/50 p-4 text-sm text-ink/55">{label}</p>;
 }
 
-const TIER_BADGE: Record<string, string> = {
-  gem:  "bg-purple-100 text-purple-700",
-  high: "bg-moss/20 text-moss",
-  mid:  "bg-sand/80 text-amber-700",
-  low:  "bg-ink/10 text-ink/50",
-};
-
-const STATUS_ICON: Record<string, string> = {
-  discovered:    "○",
-  registered:    "◎",
-  farming:       "⟳",
-  harvest_ready: "✦",
-  harvested:     "✓",
-  expired:       "✕",
-  failed:        "!",
-};
-
-function AirdropCard({ campaign, highlight }: { campaign: AirdropCampaign; highlight?: boolean }) {
-  const pct = campaign.tasks_total > 0
-    ? Math.round((campaign.tasks_done / campaign.tasks_total) * 100)
-    : 0;
-  return (
-    <div className={`rounded-2xl border p-3 ${highlight ? "border-amber-300/70 bg-amber-50/70" : "border-ink/10"}`}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs">{STATUS_ICON[campaign.status] ?? "○"}</span>
-            <p className="truncate font-medium text-ink">{campaign.name}</p>
-          </div>
-          <p className="text-xs text-ink/45 mt-0.5">{campaign.platform} · {campaign.project_name}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TIER_BADGE[campaign.tier] ?? TIER_BADGE.low}`}>
-            {campaign.tier}
-          </span>
-          {campaign.harvest_token && (
-            <span className="text-xs font-bold text-ink/60">{campaign.harvest_token}</span>
-          )}
-        </div>
-      </div>
-
-      {/* Progress bar */}
-      {campaign.tasks_total > 0 && (
-        <div className="mt-2">
-          <div className="flex items-center justify-between text-xs text-ink/40 mb-1">
-            <span>{campaign.tasks_done}/{campaign.tasks_total} tasks</span>
-            <span>{pct}%</span>
-          </div>
-          <div className="h-1.5 w-full rounded-full bg-ink/10">
-            <div
-              className={`h-1.5 rounded-full ${highlight ? "bg-amber-400" : "bg-moss"}`}
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Tags */}
-      {campaign.tags.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1">
-          {campaign.tags.slice(0, 4).map(tag => (
-            <span key={tag} className="rounded-full bg-ink/8 px-2 py-0.5 text-xs text-ink/50">{tag}</span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function AirdropStat({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <div className="rounded-2xl bg-sand/60 p-3 text-center">
-      <p className={`text-xl font-bold ${color}`}>{value}</p>
-      <p className="text-xs text-ink/45 mt-0.5">{label}</p>
-    </div>
-  );
-}
